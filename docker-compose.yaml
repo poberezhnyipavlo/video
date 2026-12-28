@@ -1,0 +1,15 @@
+services:
+  video-dev:
+    build: .
+    working_dir: /src
+    command: sleep infinity
+    volumes:
+      - .:/src                 # .data/build теж тут
+    environment:
+      VIDEO_SOURCE: "videotestsrc pattern=ball ! video/x-raw,width=640,height=480,framerate=30/1"
+      # пізніше: брокер хаба на Маку
+      # VIDEO_MQTT_URL: tcp://host.docker.internal:1883
+    cap_add:
+      - SYS_PTRACE             # для gdb
+    security_opt:
+      - seccomp=unconfined

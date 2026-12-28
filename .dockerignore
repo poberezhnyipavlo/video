@@ -1,0 +1,7 @@
+.git
+.data
+build/
+cmake-build-*/
+.idea
+.vscode
+.DS_Store
