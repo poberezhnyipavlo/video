@@ -18,6 +18,8 @@ find_package(OpenCV REQUIRED COMPONENTS core imgproc imgcodecs)
 
 add_executable(video
         src/main.cpp
+        src/media/Pipeline.cpp
+        src/media/Pipeline.h
 )
 
 target_compile_options(video PRIVATE -Wall -Wextra -Wpedantic)
