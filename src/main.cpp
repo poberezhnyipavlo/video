@@ -1,9 +1,14 @@
 #include <gst/gst.h>
 
+#include <chrono>
+#include <cstdio>
 #include <iostream>
 #include <opencv2/core.hpp>
+#include <thread>
 
+#include "media/FrameSource.h"
 #include "media/Pipeline.h"
+#include "util/FpsCounter.h"
 
 int main(int argc, char* argv[]) {
     if (std::setvbuf(stdout, nullptr, _IOLBF, 0) != 0) {
@@ -17,11 +22,36 @@ int main(int argc, char* argv[]) {
 
     std::cout << '\n';
 
+    const std::string description =
+        "videotestsrc is-live=true num-buffers=300 "
+        "! video/x-raw,width=1280,height=720,framerate=30/1 "
+        "! videoconvert ! video/x-raw,format=BGR "
+        "! appsink name=" +
+        std::string(FrameSource::kAppSinkName) + " max-buffers=1 drop=true sync=false";
+
     try {
-        Pipeline pipeline = Pipeline::parse("videotestsrc num-buffers=100 ! fakesink");
+        Pipeline pipeline = Pipeline::parse(description);
+        FpsCounter fps_counter;
+        const FrameSource source{pipeline};
         pipeline.play();
-        PipelineEnd const end = pipeline.waitForEnd(std::chrono::seconds(10));
-        std::cout << "end: " << toString(end) << '\n';
+        while (true) {
+            if (const auto frame = source.next(std::chrono::milliseconds(100))) {
+                if (const auto fps = fps_counter.tick()) {
+                    std::cout << "fps=" << *fps << " size=" << frame->width() << 'x'
+                              << frame->height() << " stride=" << frame->stride() << '\n';
+                }
+            }
+
+            const PipelineEnd end = pipeline.waitForEnd(std::chrono::milliseconds(0));
+            if (end == PipelineEnd::kTimeout) {
+                continue;
+            }
+            std::cout << "end: " << toString(end) << '\n';
+            if (end == PipelineEnd::kError) {
+                return 1;
+            }
+            break;
+        }
     } catch (std::exception& e) {
         std::cerr << e.what() << '\n';
         return 1;

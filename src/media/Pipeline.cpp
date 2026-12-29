@@ -115,7 +115,17 @@ std::string_view toString(PipelineEnd end) {
             return "Timeout";
         case PipelineEnd::kError:
             return "Error";
-        default:
-            return "Unknown";
     }
+
+    return "Unknown";
+}
+
+ElementPtr Pipeline::element(const std::string& name) const {
+    GstElement* raw_element = gst_bin_get_by_name(GST_BIN(pipeline_), name.c_str());
+
+    if (raw_element == nullptr) {
+        throw std::runtime_error("Pipeline has no element named '" + name + "'");
+    }
+
+    return ElementPtr(raw_element);
 }

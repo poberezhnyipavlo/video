@@ -20,6 +20,15 @@ add_executable(video
         src/main.cpp
         src/media/Pipeline.cpp
         src/media/Pipeline.h
+        src/media/Frame.cpp
+        src/media/Frame.h
+        src/media/GstPtr.h
+        src/media/MappedBuffer.cpp
+        src/media/MappedBuffer.h
+        src/media/FrameSource.cpp
+        src/media/FrameSource.h
+        src/util/FpsCounter.cpp
+        src/util/FpsCounter.h
 )
 
 target_compile_options(video PRIVATE -Wall -Wextra -Wpedantic)

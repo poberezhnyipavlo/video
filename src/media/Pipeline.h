@@ -2,9 +2,12 @@
 
 #include <gst/gst.h>
 
+#include <chrono>
 #include <cstdint>
 #include <string>
-#include <chrono>
+#include <string_view>
+
+#include "GstPtr.h"
 
 enum class PipelineEnd : std::uint8_t {
     kEos,
@@ -26,6 +29,7 @@ public:
 
     void play();
     [[nodiscard]] PipelineEnd waitForEnd(std::chrono::milliseconds timeout);
+    [[nodiscard]] ElementPtr element(const std::string& name) const;
 private:
     explicit Pipeline(GstElement* pipeline);
     void release();
