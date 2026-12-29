@@ -3,6 +3,7 @@
 #include <gst/gst.h>
 
 #include <cstdint>
+#include <opencv2/core/mat.hpp>
 
 #include "GstPtr.h"
 #include "MappedBuffer.h"
@@ -13,6 +14,7 @@ public:
     [[nodiscard]] int height() const;
     [[nodiscard]] int stride() const;
     [[nodiscard]] const std::uint8_t* data() const;
+    [[nodiscard]] cv::Mat asMat() const;
 
 private:
     explicit Frame(SamplePtr sample);

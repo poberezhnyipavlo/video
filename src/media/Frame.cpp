@@ -33,3 +33,13 @@ int Frame::width() const { return width_; }
 const std::uint8_t* Frame::data() const { return mapped_.data(); }
 
 int Frame::stride() const { return GST_ROUND_UP_4(width_ * kBgrBytesPerPixel); }
+
+cv::Mat Frame::asMat() const {
+    return cv::Mat(
+        height_,
+        width_,
+        CV_8UC3,
+        const_cast<std::uint8_t*>(data()),// NOLINT(cppcoreguidelines-pro-type-const-cast)
+        stride()
+    );
+}

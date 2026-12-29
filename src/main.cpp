@@ -2,15 +2,20 @@
 
 #include <chrono>
 #include <cstdio>
+#include <filesystem>
 #include <iostream>
 #include <opencv2/core.hpp>
 #include <string>
 
 #include "media/FrameSource.h"
 #include "media/Pipeline.h"
+#include "storage/SnapshotStorage.h"
 #include "util/FpsCounter.h"
 
 namespace {
+constexpr const char* kBasePath = ".data/snapshots";
+constexpr int kSnapshotFrame = 30;
+
 std::string makeDescription() {
     return "videotestsrc is-live=true num-buffers=300 "
            "! video/x-raw,width=1280,height=720,framerate=30/1 "
@@ -33,6 +38,9 @@ int main(int argc, char* argv[]) {
     std::cout << '\n';
 
     const std::string description = makeDescription();
+    const SnapshotStorage snapshot_storage{kBasePath};
+
+    int frame_number = 0;
 
     try {
         Pipeline pipeline = Pipeline::parse(description);
@@ -41,6 +49,11 @@ int main(int argc, char* argv[]) {
         pipeline.play();
         while (true) {
             if (const auto frame = source.next(std::chrono::milliseconds(100))) {
+                ++frame_number;
+                if (frame_number == kSnapshotFrame) {
+                    const auto snapshot_path = snapshot_storage.save(*frame);
+                    std::cout << "snapshot: " << snapshot_path << '\n';
+                }
                 if (const auto fps = fps_counter.tick()) {
                     std::cout << "fps=" << *fps << " size=" << frame->width() << 'x'
                               << frame->height() << " stride=" << frame->stride() << '\n';

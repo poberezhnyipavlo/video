@@ -29,7 +29,11 @@ add_executable(video
         src/media/FrameSource.h
         src/util/FpsCounter.cpp
         src/util/FpsCounter.h
+        src/storage/SnapshotStorage.cpp
+        src/storage/SnapshotStorage.h
 )
+
+target_include_directories(video PRIVATE ${PROJECT_SOURCE_DIR}/src)
 
 target_compile_options(video PRIVATE -Wall -Wextra -Wpedantic)
 
