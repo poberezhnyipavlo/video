@@ -5,26 +5,6 @@
 #include <stdexcept>
 #include <utility>
 
-namespace {
-
-struct BusDeleter {
-    void operator()(GstBus* bus) const { gst_object_unref(bus); }
-};
-
-struct MessageDeleter {
-    void operator()(GstMessage* msg) const { gst_message_unref(msg); }
-};
-
-struct ErrorDeleter {
-    void operator()(GError* error) const { g_error_free(error); }
-};
-
-struct DebugDeleter {
-    void operator()(gchar* debug) const { g_free(debug); }
-};
-
-}  // namespace
-
 Pipeline::Pipeline(GstElement* pipeline) : pipeline_(pipeline) {}
 
 Pipeline::Pipeline(Pipeline&& other) noexcept
@@ -48,10 +28,10 @@ Pipeline Pipeline::parse(const std::string& description) {
     GError* raw_error = nullptr;
     GstElement* element = gst_parse_launch(description.c_str(), &raw_error);
 
-    std::unique_ptr<GError, ErrorDeleter> error{raw_error};
+    ErrorPtr error{raw_error};
     Pipeline pipeline{element};
     if (error) {
-        throw std::runtime_error(error->message);
+        throw std::runtime_error("Failed to parse pipeline: " + std::string(error->message));
     }
 
     return pipeline;
@@ -61,18 +41,16 @@ void Pipeline::play() {
     const GstStateChangeReturn ret = gst_element_set_state(pipeline_, GST_STATE_PLAYING);
 
     if (ret == GST_STATE_CHANGE_FAILURE) {
-        throw std::runtime_error("error during playing");
+        throw std::runtime_error("Failed to set pipeline to PLAYING");
     }
-
-    std::cout << "playing...\n";
 }
 
 PipelineEnd Pipeline::waitForEnd(std::chrono::milliseconds timeout) {
-    std::unique_ptr<GstBus, BusDeleter> bus{gst_element_get_bus(pipeline_)};
+    BusPtr bus{gst_element_get_bus(pipeline_)};
 
-    std::unique_ptr<GstMessage, MessageDeleter> msg{gst_bus_timed_pop_filtered(
+    MessagePtr msg{gst_bus_timed_pop_filtered(
         bus.get(),
-        std::chrono::nanoseconds(timeout).count(),
+        toGstClockTime(timeout),
         static_cast<GstMessageType>(GST_MESSAGE_ERROR | GST_MESSAGE_EOS)
     )};
 
@@ -89,8 +67,8 @@ PipelineEnd Pipeline::waitForEnd(std::chrono::milliseconds timeout) {
 
     gst_message_parse_error(msg.get(), &raw_error, &raw_debug);
 
-    std::unique_ptr<GError, ErrorDeleter> error{raw_error};
-    std::unique_ptr<gchar, DebugDeleter> debug{raw_debug};
+    ErrorPtr error{raw_error};
+    GCharPtr debug{raw_debug};
 
     std::cerr << "message: " << error->message
               << " debug: " << (debug.get() ? debug.get() : "unknown") << '\n';

@@ -4,11 +4,21 @@
 #include <cstdio>
 #include <iostream>
 #include <opencv2/core.hpp>
-#include <thread>
+#include <string>
 
 #include "media/FrameSource.h"
 #include "media/Pipeline.h"
 #include "util/FpsCounter.h"
+
+namespace {
+std::string makeDescription() {
+    return "videotestsrc is-live=true num-buffers=300 "
+           "! video/x-raw,width=1280,height=720,framerate=30/1 "
+           "! videoconvert ! video/x-raw,format=BGR "
+           "! appsink name=" +
+           std::string(FrameSource::kAppSinkName) + " max-buffers=1 drop=true sync=false";
+}
+}  // namespace
 
 int main(int argc, char* argv[]) {
     if (std::setvbuf(stdout, nullptr, _IOLBF, 0) != 0) {
@@ -22,12 +32,7 @@ int main(int argc, char* argv[]) {
 
     std::cout << '\n';
 
-    const std::string description =
-        "videotestsrc is-live=true num-buffers=300 "
-        "! video/x-raw,width=1280,height=720,framerate=30/1 "
-        "! videoconvert ! video/x-raw,format=BGR "
-        "! appsink name=" +
-        std::string(FrameSource::kAppSinkName) + " max-buffers=1 drop=true sync=false";
+    const std::string description = makeDescription();
 
     try {
         Pipeline pipeline = Pipeline::parse(description);
@@ -52,7 +57,7 @@ int main(int argc, char* argv[]) {
             }
             break;
         }
-    } catch (std::exception& e) {
+    } catch (const std::exception& e) {
         std::cerr << e.what() << '\n';
         return 1;
     }
