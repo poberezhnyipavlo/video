@@ -9,16 +9,18 @@
 
 #include "media/FrameSource.h"
 #include "media/Pipeline.h"
+#include "motion/FrameDiffDetector.h"
+#include "motion/MotionState.h"
 #include "storage/SnapshotStorage.h"
 #include "util/FpsCounter.h"
 
 namespace {
 constexpr const char* kBasePath = ".data/snapshots";
-constexpr int kSnapshotFrame = 30;
+constexpr double kMotionRatioThreshold = 0.01;
 
 std::string makeDescription() {
-    return "videotestsrc is-live=true num-buffers=300 "
-           "! video/x-raw,width=1280,height=720,framerate=30/1 "
+    return "souphttpsrc location=http://192.168.0.24:81/stream is-live=true "
+           "! multipartdemux ! jpegdec "
            "! videoconvert ! video/x-raw,format=BGR "
            "! appsink name=" +
            std::string(FrameSource::kAppSinkName) + " max-buffers=1 drop=true sync=false";
@@ -40,19 +42,28 @@ int main(int argc, char* argv[]) {
     const std::string description = makeDescription();
     const SnapshotStorage snapshot_storage{kBasePath};
 
-    int frame_number = 0;
-
     try {
+        FrameDiffDetector detector;
+        MotionState motion_state;
         Pipeline pipeline = Pipeline::parse(description);
         FpsCounter fps_counter;
         const FrameSource source{pipeline};
         pipeline.play();
         while (true) {
             if (const auto frame = source.next(std::chrono::milliseconds(100))) {
-                ++frame_number;
-                if (frame_number == kSnapshotFrame) {
-                    const auto snapshot_path = snapshot_storage.save(*frame);
-                    std::cout << "snapshot: " << snapshot_path << '\n';
+                const auto ratio = detector.changedRatio(frame->asMat());
+                const auto motion_event = motion_state.update(
+                    ratio > kMotionRatioThreshold,
+                    MotionState::Clock::now()
+                );
+
+                if (motion_event) {
+                    if (*motion_event == MotionEvent::kStart) {
+                        std::cout << "motion start ratio = " << ratio << '\n';
+                        (void)snapshot_storage.save(*frame);
+                    } else {
+                        std::cout << "motion end\n";
+                    }
                 }
                 if (const auto fps = fps_counter.tick()) {
                     std::cout << "fps=" << *fps << " size=" << frame->width() << 'x'

@@ -31,6 +31,11 @@ add_executable(video
         src/util/FpsCounter.h
         src/storage/SnapshotStorage.cpp
         src/storage/SnapshotStorage.h
+        src/motion/IMotionDetector.h
+        src/motion/FrameDiffDetector.cpp
+        src/motion/FrameDiffDetector.h
+        src/motion/MotionState.cpp
+        src/motion/MotionState.h
 )
 
 target_include_directories(video PRIVATE ${PROJECT_SOURCE_DIR}/src)

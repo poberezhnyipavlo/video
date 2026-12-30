@@ -21,7 +21,7 @@ std::filesystem::path SnapshotStorage::save(const Frame& frame) const {
 
 std::filesystem::path SnapshotStorage::makePath() const {
     const auto now = std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now());
-    const std::string path = std::format("snapshot-{:%Y-%m-%d_%H-%M-%S}.png", now);
+    const std::string path = std::format("snapshot-{:%Y-%m-%d_%H-%M-%S}Z.png", now);
 
     return directory_ / std::filesystem::path(path);
 }
